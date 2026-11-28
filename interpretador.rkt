@@ -172,7 +172,7 @@
     ;; --- vectores: producciones aquí ---
 
     (factor ("["(separated-list expresion ",") "]" ) vec-exp)
-    (factor ("make-vector" "(" numero ")" ) make-vector-exp)
+    (factor ("make-vector" "(" expresion ")" ) make-vector-exp)
     (factor ("ref-vector" "(" expresion "," expresion ")") ref-vec-exp)
     (factor("set-vector" "(" expresion "," expresion "," expresion ")") set-vec-exp)
     (factor("append-vector" "(" expresion "," expresion ")") append-vec-exp)
@@ -708,78 +708,52 @@
       (primapp-lista-exp (prim exps)
                          (aplicar-primitiva-listas prim(evaluar-lista-exp exps env)))
       
-      ;; --- vectores: casos aquí ---
-      (vec-exp (vect) (vector-expresiones vect env))
-      
-      (make-vector-exp (num)
-                    (if (and (integer? num) (>= num 0))
-                        (make-vector num)
-                        (eopl:error 'make-vector "El numero debe ser entero no negativo")))
-      
+;; --- vectores ---
+      (vec-exp (exps)
+               (un-vector (crear-ref (tipo-void))
+                          (crear-ref (evaluar-lista-exp exps env))))
+
+      (make-vector-exp (exp)
+                       (let ((n (exigir-entero 'make-vector (evaluar-expresion exp env))))
+                         (if (< n 0)
+                             (eopl:error 'make-vector "El tamaño no puede ser negativo")
+                             (un-vector (crear-ref (tipo-void))
+                                        (crear-ref (repetir 'sin-valor n))))))
+
       (ref-vec-exp (exp1 exp2)
-                   (let ([vect (evaluar-expresion exp1 env)]
-                         [num (evaluar-expresion exp2 env)])
-                     (if (and(vector? vect)(integer? num))
-                         (if (and(>= num 0)(< num (vector-length vect)))
-                             (vector-ref vect num)
-                             (eopl:error ref-vec-exp "El valor no es un indice valido"))
-                         (eopl:error ref-vec-exp "Parametros no permitidos: se esperaba un vector y un indice entero"))))
+                   (let* ((v (exigir-vector 'ref-vector (evaluar-expresion exp1 env)))
+                          (c (contenido-vector v))
+                          (p (exigir-posicion 'ref-vector (evaluar-expresion exp2 env) (length c))))
+                     (list-ref c p)))
 
-      (set-vec-exp(exp1 exp2 exp3)
-                   (let* ([id (identificador-de-expresion exp1)]
-                          [ref-tipo (buscar-info id env)]
-                          [vec-tipo (cadr ref-tipo)]
-                          [tipo (cases tipo vec-tipo
-                                  (tipo-vector (t) t)
-                                  (else(eopl:error 'set-vec-exp "La variable no es de tipo vector")))]
-
-                          [vect (evaluar-expresion exp1 env)]
-                          [val (evaluar-expresion exp2 env)]
-                          [num (evaluar-expresion exp3 env)])
-                     (if (and(vector? vect)(and(integer? num)))
-                         (if (and(>= num 0)(< num (vector-length vect)))
-                             (if (valor-coincide-tipo? tipo val)
-                                 (vector-set! vect num val)
-                                 (eopl:error 'set-vec-exp "El valor a remplazar es de distinto tipo al vector"))
-                             (eopl:error 'set-vec-exp "El numero no es un indice valido"))
-                         (eopl:error 'set-vec-exp "Parametros no permitidos: se esperaba un vector y un indice entero"))))
+      (set-vec-exp (exp1 exp2 exp3)
+                   (let* ((v (exigir-vector 'set-vector (evaluar-expresion exp1 env)))
+                          (c (contenido-vector v))
+                          (p (exigir-posicion 'set-vector (evaluar-expresion exp2 env) (length c)))
+                          (x (validar-elemento-vector v (evaluar-expresion exp3 env))))
+                     (begin (cambiar-contenido-vector! v (reemplazar-en c p x))
+                            v)))
 
       (append-vec-exp (exp1 exp2)
-                      (let* ([id (identificador-de-expresion exp1)]
-                             [ref-tipo (buscar-info id env)]
-                             [vec-tipo (cadr ref-tipo)]
-                             [tipo (cases tipo vec-tipo
-                                     (tipo-vector (t) t)
-                                     (else (eopl:error 'append-vec-exp "La variable no es de tipo vector")))]
-                             [vect (evaluar-expresion exp1 env)]
-                             [num (evaluar-expresion exp2 env)])
-                        (if (valor-coincide-tipo? tipo num)
-                            (vector-agregar-final vect num)
-                            (eopl:error 'append-vec-exp "El valor a remplazar es de distinto tipo al vector"))))
+                      (let* ((v (exigir-vector 'append-vector (evaluar-expresion exp1 env)))
+                             (x (validar-elemento-vector v (evaluar-expresion exp2 env))))
+                        (begin (cambiar-contenido-vector! v (unir-listas (contenido-vector v) (list x)))
+                               v)))
 
       (delete-val-exp (exp1 exp2)
-                      (let* ([vect (evaluar-expresion exp1 env)]
-                             [ind (evaluar-expresion exp2 env)])
-                        (if (and (>= ind 0) (< ind (vector-length vect)))
-                            (vector-eliminar-en vect ind)
-                            (eopl:error 'delete-val-exp "El numero no es un indice valido"))))
+                      (let* ((v (exigir-vector 'delete-val-vector (evaluar-expresion exp1 env)))
+                             (c (contenido-vector v))
+                             (p (exigir-posicion 'delete-val-vector (evaluar-expresion exp2 env) (length c))))
+                        (begin (cambiar-contenido-vector! v (eliminar-en c p))
+                               v)))
 
       (insert-val-exp (exp1 exp2 exp3)
-                      (let* ([id (identificador-de-expresion exp1)]
-                             [ref-tipo (buscar-info id env)]
-                             [vec-tipo (cadr ref-tipo)]
-                             [tipo (cases tipo vec-tipo
-                                     (tipo-vector (t) t)
-                                     (else (eopl:error 'insert-val-exp "La variable no es de tipo vector")))]
-                             [vect (evaluar-expresion exp1 env)]
-                             [ind (evaluar-expresion exp2 env)]
-                             [num (evaluar-expresion exp3 env)])
-                        (if (valor-coincide-tipo? tipo num)
-                            (if (and (>= ind 0) (< ind (vector-length vect)))
-                                (vector-insertar-en vect ind num)
-                                (eopl:error 'insert-val-exp "El parametro no es un indice valido"))
-                            (eopl:error 'insert-val-exp "El valor a remplazar es de distinto tipo al vector"))))
-
+                      (let* ((v (exigir-vector 'insert-val-vector (evaluar-expresion exp1 env)))
+                             (c (contenido-vector v))
+                             (p (exigir-posicion 'insert-val-vector (evaluar-expresion exp2 env) (+ (length c) 1)))
+                             (x (validar-elemento-vector v (evaluar-expresion exp3 env))))
+                        (begin (cambiar-contenido-vector! v (insertar-en c p x))
+                               v)))
       ;; --- diccionarios ---
       (dict-exp (claves valores)
                 (crear-dict (evaluar-lista-exp claves env)
@@ -796,77 +770,48 @@
       )))
 
 ;;Funciones auxiliares
+;;repetir
+;;Recibe un valor x y un entero n y retorna una lista con n copias de x.
 
-;;vector-copiar!
-;; Copia los elementos [inicio, fin) de src en dest a partir de la posición pos-dest
-;;Copia una porción del vector origen dentro del vector destino.
+(define repetir
+  (lambda (x n)
+    (if (= n 0) '() (cons x (repetir x (- n 1))))))
 
-(define vector-copiar!
-  (lambda (dest pos-dest src inicio fin)
-    (let loop ([i inicio] [j pos-dest])
-      (if (< i fin)
-          (begin
-            (vector-set! dest j (vector-ref src i))
-            (loop (+ i 1) (+ j 1)))
-          dest))))
+;;reemplazar-en
+;;Retorna una lista nueva igual a lst pero con x en la posición pos.
 
-;;vector-agregar-final
-;; Agrega un elemento al final
-(define vector-agregar-final
-  (lambda (vect elem)
-    (let* ([n (vector-length vect)]
-           [nuevo (make-vector (+ n 1) elem)])
-      (vector-copiar! nuevo 0 vect 0 n)
-      nuevo)))
+(define reemplazar-en
+  (lambda (lst pos x)
+    (if (= pos 0)
+        (cons x (cdr lst))
+        (cons (car lst) (reemplazar-en (cdr lst) (- pos 1) x)))))
 
-;;vector-eliminar-en
-;; Elimina el elemento en la posición ind
-(define vector-eliminar-en
-  (lambda (vect ind)
-    (let* ([n (vector-length vect)]
-           [nuevo (make-vector (- n 1) 0)])
-      (vector-copiar! nuevo 0 vect 0 ind)
-      (vector-copiar! nuevo ind vect (+ ind 1) n)
-      nuevo)))
+;;eliminar-en
+;;Retorna una lista nueva sin el elemento de la posición pos.
 
-;;vector-insertar-en
-;; Inserta elem en la posición ind, desplazando el resto a la derecha
-(define vector-insertar-en
-  (lambda (vect ind elem)
-    (let* ([n (vector-length vect)]
-           [nuevo (make-vector (+ n 1) elem)])
-      (vector-copiar! nuevo 0 vect 0 ind)
-      (vector-copiar! nuevo (+ ind 1) vect ind n)
-      nuevo)))
+(define eliminar-en
+  (lambda (lst pos)
+    (if (= pos 0)
+        (cdr lst)
+        (cons (car lst) (eliminar-en (cdr lst) (- pos 1))))))
 
-;;identificador-de-expresion
-;;Recibe una expresion y devuelve su tipo
-;;Permite obtener el tipo de diferentes expresiones bajando a aritmetica y enviandola a la funcion identificador-de
+;;insertar-en
+;;Retorna una lista nueva con x insertado en la posición pos (el resto se desplaza a la derecha).
 
-(define identificador-de-expresion
-  (lambda (exp)
-    (cases expresion exp
-      (rel-exp (a ops bs asig)
-        (if (null? ops)
-            (identificador-de a)
-            (error-lado-izquierdo))))))
+(define insertar-en
+  (lambda (lst pos x)
+    (if (= pos 0)
+        (cons x lst)
+        (cons (car lst) (insertar-en (cdr lst) (- pos 1) x)))))
 
-;;vector-expresiones
-;;Recibe una lista de expresiones y devuelve el vector de sus resultados
-;;Se usa para crear un vector
+;;validar-elemento-vector
+;;Si el vector ya tiene tipo vector<T>, valida que x sea de tipo T y lo retorna; si no, lo retorna tal cual.
 
-(define vector-expresiones
-  (lambda (lst env)
-    (let ([eval-listexp (lambda (l1) (evaluar-expresion l1 env))])
-
-      (if (null? lst)
-        (make-vector 0)
-        (list->vector(map eval-listexp lst))
-        )
-      
-      )
-    )
-  )
+(define validar-elemento-vector
+  (lambda (v x)
+    (cases tipo (tipo-del-vector v)
+      (tipo-vector (t1) (validar-tipo t1 'vector x))
+      (else x))))
 
 ;;contar-elementos
 ;;Recibe una lista y devuelve cuántos elementos tiene.
@@ -960,7 +905,7 @@
       (primitiva-add1 () (+ v1 1))
       (primitiva-sub1 () (- v1 1))
       (primitiva-negacion-booleana () (not (valor-verdad? v1)))
-      (primitiva-vec? () (vector? v1))
+      (primitiva-vec? () (vector-lf? v1))
      )))
 
 ;;aplicar-primitiva-listas
