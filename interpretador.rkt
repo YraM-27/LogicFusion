@@ -181,7 +181,11 @@
     (primitiva-diccionario ("values") primitiva-values)
     
     
-    ;; --- SAT: producciones aquí ---
+  
+    ;; --- SAT ---
+    (factor ("FNC" numero "(" clausula-sat (arbno "and" clausula-sat) ")") sat-exp)
+    (factor ("solve" "(" expresion ")") solve-exp)
+    (clausula-sat ("(" numero (arbno "or" numero) ")") una-clausula-sat)
     
     ))
 
@@ -697,7 +701,11 @@
       (primapp-dict-exp (prim exps)
                         (aplicar-primitiva-dict prim (evaluar-lista-exp exps env)))
       
-      ;; --- SAT: casos aquí ---
+      ;; --- SAT ---
+      (sat-exp (nvars primera resto)
+               (crear-instancia-sat nvars primera resto))
+      (solve-exp (exp)
+                 (resolver-sat (evaluar-expresion exp env)))
       )))
 
 ;;Funciones auxiliares
@@ -912,7 +920,119 @@
                      (eopl:error 'set-dict "El par ~s : ~s no coincide con el tipo del diccionario" k v)))
       (else #t))))
 
-  
+;;*******************************************************************************************
+;;Implementación de instancias SAT y primitiva solve
+
+;;crear-instancia-sat
+;;Valida que nvars sea un entero positivo y que todos los literales de las cláusulas
+;;estén en el rango [-nvars, nvars] sin incluir el 0. Retorna un valor instancia-sat.
+
+(define crear-instancia-sat
+  (lambda (nvars primera resto)
+    (if (and (number? nvars) (integer? nvars) (exact? nvars) (> nvars 0))
+        (una-instancia nvars
+                       (map (lambda (c) (extraer-clausula c nvars))
+                            (cons primera resto)))
+        (eopl:error 'FNC "El numero de variables debe ser un entero positivo, se recibio ~s" nvars))))
+
+;;extraer-clausula
+;;Convierte una clausula-sat del árbol de sintaxis abstracta en una lista de enteros validados.
+
+(define extraer-clausula
+  (lambda (c nvars)
+    (cases clausula-sat c
+      (una-clausula-sat (primero resto)
+                        (validar-literales (cons primero resto) nvars)))))
+
+;;validar-literales
+;;Verifica que cada literal sea un entero exacto distinto de 0 con valor absoluto <= nvars.
+
+(define validar-literales
+  (lambda (lits nvars)
+    (if (null? lits)
+        '()
+        (let ((lit (car lits)))
+          (if (and (number? lit)
+                   (integer? lit)
+                   (exact? lit)
+                   (not (= lit 0))
+                   (<= (abs lit) nvars))
+              (cons lit (validar-literales (cdr lits) nvars))
+              (eopl:error 'FNC
+                          "Literal invalido ~s para una instancia de ~s variables"
+                          lit nvars))))))
+
+;;resolver-sat
+;;Implementación de la primitiva solve. Verifica que el argumento sea una instancia SAT
+;;y realiza búsqueda exhaustiva de una asignación que satisfaga todas las cláusulas.
+
+(define resolver-sat
+  (lambda (val)
+    (if (instancia-sat? val)
+        (cases instancia-sat val
+          (una-instancia (nvars clausulas)
+                         (let ((sol (buscar-asignacion nvars '() clausulas)))
+                           (if sol
+                               (list 'satisfactible sol)
+                               (list 'insatisfactible '())))))
+        (eopl:error 'solve "Se esperaba una instancia SAT y se recibio ~s" val))))
+
+;;buscar-asignacion
+;;Explora recursivamente las 2^n asignaciones posibles de valores booleanos (#f y #t).
+;;Se detiene inmediatamente al encontrar la primera asignación que satisface la fórmula.
+
+(define buscar-asignacion
+  (lambda (restantes actual clausulas)
+    (if (= restantes 0)
+        (let ((asignacion (invertir-lista actual '())))
+          (if (formula-satisfecha? clausulas asignacion)
+              asignacion
+              #f))
+        (let ((con-false (buscar-asignacion (- restantes 1) (cons #f actual) clausulas)))
+          (if con-false
+              con-false
+              (buscar-asignacion (- restantes 1) (cons #t actual) clausulas))))))
+
+;;invertir-lista
+;;Invierte una lista usando un acumulador para dejar las variables en orden 1..n.
+
+(define invertir-lista
+  (lambda (lst acc)
+    (if (null? lst)
+        acc
+        (invertir-lista (cdr lst) (cons (car lst) acc)))))
+
+;;formula-satisfecha?
+;;Retorna #t si todas las cláusulas (conectadas por and) son verdaderas bajo la asignación.
+
+(define formula-satisfecha?
+  (lambda (clausulas asignacion)
+    (cond
+      ((null? clausulas) #t)
+      ((clausula-satisfecha? (car clausulas) asignacion)
+       (formula-satisfecha? (cdr clausulas) asignacion))
+      (else #f))))
+
+;;clausula-satisfecha?
+;;Retorna #t si al menos un literal (conectado por or) es verdadero bajo la asignación.
+
+(define clausula-satisfecha?
+  (lambda (clausula asignacion)
+    (cond
+      ((null? clausula) #f)
+      ((literal-satisfecho? (car clausula) asignacion) #t)
+      (else (clausula-satisfecha? (cdr clausula) asignacion)))))
+
+;;literal-satisfecho?
+;;Evalúa un literal contra la asignación: positivo exige #t, negativo exige #f.
+
+(define literal-satisfecho?
+  (lambda (lit asignacion)
+    (let ((val (list-ref asignacion (- (abs lit) 1))))
+      (if (> lit 0)
+          val
+          (not val)))))
+
 ;;valor-verdad?
 ;;Función que recibe un booleano o un numero y retorna #f si es 0 y #t en cualquier otro caso.
 
@@ -1162,3 +1282,13 @@
 ;;keys y values
 ;(scan&parse "GLOBALS { dict<string, int> edades = {\"Juan\": 25, \"Ana\": 30}; } PROGRAM { proc main() { print(keys(edades)); return values(edades); } }")
 
+;;Ejemplos de SAT con scan&parse
+
+;;Instancia SAT satisfactible (Ejemplo 1 del enunciado)
+;(scan&parse "GLOBALS { sat x = FNC 4 ((1 or -2 or 3 or 4) and (-2 or 3) and (-1 or -2 or -3) and (3 or 4) and (2)); } PROGRAM { proc main() { return solve(x); } }")
+
+;;Instancia SAT insatisfactible (Ejemplo 2 del enunciado)
+;(scan&parse "GLOBALS { sat x = FNC 2 ((1 or 2) and (-1) and (-2)); } PROGRAM { proc main() { return solve(x); } }")
+
+;;Instancia SAT como parámetro de un procedimiento y guardada en void
+;(scan&parse "GLOBALS { proc probar = lambda (sat f) { return solve(f); } } PROGRAM { proc main() { return LOCALS { sat formula = FNC 3 ((1 or -2) and (2) and (-1 or 3)); void res = probar(formula); } { print(formula); print(res); return res; } } }")
