@@ -1,5 +1,4 @@
 #lang eopl
-(require racket/vector)
 
 ;;ESTUDIANTES:
 ;;Sergio Ernesto Patiño Rodriguez 2440051
@@ -708,24 +707,20 @@
       ;; --- vectores: casos aquí ---
       (vec-exp (vect) (vector-expresiones vect env))
       
-<<<<<<< HEAD
       (make-vector-exp (num)
                     (if (and (integer? num) (>= num 0))
                         (make-vector num)
-                        (eopl:error 'make-vector "El numero debe ser entero no negativo")
-                           ))
+                        (eopl:error 'make-vector "El numero debe ser entero no negativo")))
+      
       (ref-vec-exp (exp1 exp2)
                    (let ([vect (evaluar-expresion exp1 env)]
                          [num (evaluar-expresion exp2 env)])
                      (if (and(vector? vect)(integer? num))
                          (if (and(>= num 0)(< num (vector-length vect)))
                              (vector-ref vect num)
-                             (eopl:error ref-vec-exp "El valor no es un indice valido")
-                             )
-                         (eopl:error ref-vec-exp "Parametros no permitidos: se esperaba un vector y un indice entero")
-                         )
-                     )
-                   )
+                             (eopl:error ref-vec-exp "El valor no es un indice valido"))
+                         (eopl:error ref-vec-exp "Parametros no permitidos: se esperaba un vector y un indice entero"))))
+
       (set-vec-exp(exp1 exp2 exp3)
                    (let* ([id (identificador-de-expresion exp1)]
                           [ref-tipo (buscar-info id env)]
@@ -741,88 +736,100 @@
                          (if (and(>= num 0)(< num (vector-length vect)))
                              (if (valor-coincide-tipo? tipo val)
                                  (vector-set! vect num val)
-                                 (eopl:error 'set-vec-exp "El valor a remplazar es de distinto tipo al vector")
-                                 )
-                             (eopl:error 'set-vec-exp "El numero no es un indice valido")
-                             )
-                         (eopl:error 'set-vec-exp "Parametros no permitidos: se esperaba un vector y un indice entero")
-                         )
-                     )
-                   )
+                                 (eopl:error 'set-vec-exp "El valor a remplazar es de distinto tipo al vector"))
+                             (eopl:error 'set-vec-exp "El numero no es un indice valido"))
+                         (eopl:error 'set-vec-exp "Parametros no permitidos: se esperaba un vector y un indice entero"))))
 
-      (append-vec-exp(exp1 exp2)
-                   (let* ([id (identificador-de-expresion exp1)]
-                          [ref-tipo (buscar-info id env)]
-                          [vec-tipo (cadr ref-tipo)]
-                          [tipo (cases tipo vec-tipo
-                                  (tipo-vector (t) t)
-                                  (else(eopl:error 'append-vec-exp "La variable no es de tipo vector")))]
-
-                          
-                          [vect (evaluar-expresion exp1 env)]
-                          [num (evaluar-expresion exp2 env)]
-                          )
-                     
-                     (if (valor-coincide-tipo? tipo num)
-                         (vector-append vect (vector num))
-                         (eopl:error 'append-vec-exp "El valor a remplazar es de distinto tipo al vector")
-                         )
-                     )
-                   )
-
-
-
-      (delete-val-exp(exp1 exp2)
-                   (let* ([vect (evaluar-expresion exp1 env)]
-                          [ind (evaluar-expresion exp2 env)]
-                          )
-                     (if (and(< ind (vector-length vect))(>= ind 0))
-                             (vector-append (vector-take vect ind)
-                                            (vector-drop vect (+ ind 1))
-                                            )
-                             (eopl:error 'delete-val-exp "El numero no es un indice valido")
-                             )
-                     )
-                   )
-
-      (insert-val-exp(exp1 exp2 exp3)
+      (append-vec-exp (exp1 exp2)
                       (let* ([id (identificador-de-expresion exp1)]
-                          [ref-tipo (buscar-info id env)]
-                          [vec-tipo (cadr ref-tipo)]
-                          [tipo (cases tipo vec-tipo
-                                  (tipo-vector (t) t)
-                                  (else(eopl:error 'insert-val-exp "La variable no es de tipo vector")))]
-                        
-                          [vect (evaluar-expresion exp1 env)]
-                          [ind (evaluar-expresion exp2 env)]
-                          [num (evaluar-expresion exp3 env)])
-                        
+                             [ref-tipo (buscar-info id env)]
+                             [vec-tipo (cadr ref-tipo)]
+                             [tipo (cases tipo vec-tipo
+                                     (tipo-vector (t) t)
+                                     (else (eopl:error 'append-vec-exp "La variable no es de tipo vector")))]
+                             [vect (evaluar-expresion exp1 env)]
+                             [num (evaluar-expresion exp2 env)])
                         (if (valor-coincide-tipo? tipo num)
-                         (if (and(< ind (vector-length vect))(>= ind 0))
-                             (vector-append (vector-take vect ind)
-                                            (vector num)
-                                            (vector-drop vect ind)
-                                            )
-                             (eopl:error 'insert-val-exp "El parametro no es un indice valido")
-                             )
-                         (eopl:error 'insert-val-exp "El valor a remplazar es de distinto tipo al vector")
-                         )
-                        )
-                      )
-      ;; --- diccionarios: casos aquí ---
-=======
+                            (vector-agregar-final vect num)
+                            (eopl:error 'append-vec-exp "El valor a remplazar es de distinto tipo al vector"))))
+
+      (delete-val-exp (exp1 exp2)
+                      (let* ([vect (evaluar-expresion exp1 env)]
+                             [ind (evaluar-expresion exp2 env)])
+                        (if (and (>= ind 0) (< ind (vector-length vect)))
+                            (vector-eliminar-en vect ind)
+                            (eopl:error 'delete-val-exp "El numero no es un indice valido"))))
+
+      (insert-val-exp (exp1 exp2 exp3)
+                      (let* ([id (identificador-de-expresion exp1)]
+                             [ref-tipo (buscar-info id env)]
+                             [vec-tipo (cadr ref-tipo)]
+                             [tipo (cases tipo vec-tipo
+                                     (tipo-vector (t) t)
+                                     (else (eopl:error 'insert-val-exp "La variable no es de tipo vector")))]
+                             [vect (evaluar-expresion exp1 env)]
+                             [ind (evaluar-expresion exp2 env)]
+                             [num (evaluar-expresion exp3 env)])
+                        (if (valor-coincide-tipo? tipo num)
+                            (if (and (>= ind 0) (< ind (vector-length vect)))
+                                (vector-insertar-en vect ind num)
+                                (eopl:error 'insert-val-exp "El parametro no es un indice valido"))
+                            (eopl:error 'insert-val-exp "El valor a remplazar es de distinto tipo al vector"))))
+
       ;; --- diccionarios ---
       (dict-exp (claves valores)
                 (crear-dict (evaluar-lista-exp claves env)
                             (evaluar-lista-exp valores env)))
       (primapp-dict-exp (prim exps)
                         (aplicar-primitiva-dict prim (evaluar-lista-exp exps env)))
->>>>>>> ba8846d03d21ae488a6629f386774c54df636035
+
       
       ;; --- SAT: casos aquí ---
       )))
 
 ;;Funciones auxiliares
+
+;;vector-copiar!
+;; Copia los elementos [inicio, fin) de src en dest a partir de la posición pos-dest
+;;Copia una porción del vector origen dentro del vector destino.
+
+(define vector-copiar!
+  (lambda (dest pos-dest src inicio fin)
+    (let loop ([i inicio] [j pos-dest])
+      (if (< i fin)
+          (begin
+            (vector-set! dest j (vector-ref src i))
+            (loop (+ i 1) (+ j 1)))
+          dest))))
+
+;;vector-agregar-final
+;; Agrega un elemento al final
+(define vector-agregar-final
+  (lambda (vect elem)
+    (let* ([n (vector-length vect)]
+           [nuevo (make-vector (+ n 1) elem)])
+      (vector-copiar! nuevo 0 vect 0 n)
+      nuevo)))
+
+;;vector-eliminar-en
+;; Elimina el elemento en la posición ind
+(define vector-eliminar-en
+  (lambda (vect ind)
+    (let* ([n (vector-length vect)]
+           [nuevo (make-vector (- n 1) 0)])
+      (vector-copiar! nuevo 0 vect 0 ind)
+      (vector-copiar! nuevo ind vect (+ ind 1) n)
+      nuevo)))
+
+;;vector-insertar-en
+;; Inserta elem en la posición ind, desplazando el resto a la derecha
+(define vector-insertar-en
+  (lambda (vect ind elem)
+    (let* ([n (vector-length vect)]
+           [nuevo (make-vector (+ n 1) elem)])
+      (vector-copiar! nuevo 0 vect 0 ind)
+      (vector-copiar! nuevo (+ ind 1) vect ind n)
+      nuevo)))
 
 ;;identificador-de-expresion
 ;;Recibe una expresion y devuelve su tipo
