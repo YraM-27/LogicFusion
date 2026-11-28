@@ -1,4 +1,5 @@
 #lang eopl
+(require racket/vector)
 
 ;;ESTUDIANTES:
 ;;Sergio Ernesto Patiño Rodriguez 2440051
@@ -163,6 +164,11 @@
     (factor ("make-vector" "(" numero ")" ) make-vector-exp)
     (factor ("ref-vector" "(" expresion "," expresion ")") ref-vec-exp)
     (factor("set-vector" "(" expresion "," expresion "," expresion ")") set-vec-exp)
+    (factor("append-vector" "(" expresion "," expresion ")") append-vec-exp)
+    (factor("delete-val-vector" "(" expresion "," expresion ")") delete-val-exp)
+    (factor("insert-val-vector" "(" expresion "," expresion "," expresion ")") insert-val-exp)
+
+
 
     (primitiva-unaria ("vector?") primitiva-vec?)
     
@@ -693,7 +699,7 @@
                      )
                    )
       (set-vec-exp(exp1 exp2 exp3)
-                   (let* ([id (identificador-de exp1)]
+                   (let* ([id (identificador-de-expresion exp1)]
                           [ref-tipo (buscar-info id env)]
                           [vec-tipo (cadr ref-tipo)]
                           [tipo (cases tipo vec-tipo
@@ -711,17 +717,88 @@
                                  )
                              (eopl:error 'set-vec-exp "El numero no es un indice valido")
                              )
-                         (eopl:error 'ref-vec-exp "Parametros no permitidos: se esperaba un vector y un indice entero")
+                         (eopl:error 'set-vec-exp "Parametros no permitidos: se esperaba un vector y un indice entero")
                          )
                      )
                    )
-      
+
+      (append-vec-exp(exp1 exp2)
+                   (let* ([id (identificador-de-expresion exp1)]
+                          [ref-tipo (buscar-info id env)]
+                          [vec-tipo (cadr ref-tipo)]
+                          [tipo (cases tipo vec-tipo
+                                  (tipo-vector (t) t)
+                                  (else(eopl:error 'append-vec-exp "La variable no es de tipo vector")))]
+
+                          
+                          [vect (evaluar-expresion exp1 env)]
+                          [num (evaluar-expresion exp2 env)]
+                          )
+                     
+                     (if (valor-coincide-tipo? tipo num)
+                         (vector-append vect (vector num))
+                         (eopl:error 'append-vec-exp "El valor a remplazar es de distinto tipo al vector")
+                         )
+                     )
+                   )
+
+
+
+      (delete-val-exp(exp1 exp2)
+                   (let* ([vect (evaluar-expresion exp1 env)]
+                          [ind (evaluar-expresion exp2 env)]
+                          )
+                     (if (and(< ind (vector-length vect))(>= ind 0))
+                             (vector-append (vector-take vect ind)
+                                            (vector-drop vect (+ ind 1))
+                                            )
+                             (eopl:error 'delete-val-exp "El numero no es un indice valido")
+                             )
+                     )
+                   )
+
+      (insert-val-exp(exp1 exp2 exp3)
+                      (let* ([id (identificador-de-expresion exp1)]
+                          [ref-tipo (buscar-info id env)]
+                          [vec-tipo (cadr ref-tipo)]
+                          [tipo (cases tipo vec-tipo
+                                  (tipo-vector (t) t)
+                                  (else(eopl:error 'insert-val-exp "La variable no es de tipo vector")))]
+                        
+                          [vect (evaluar-expresion exp1 env)]
+                          [ind (evaluar-expresion exp2 env)]
+                          [num (evaluar-expresion exp3 env)])
+                        
+                        (if (valor-coincide-tipo? tipo num)
+                         (if (and(< ind (vector-length vect))(>= ind 0))
+                             (vector-append (vector-take vect ind)
+                                            (vector num)
+                                            (vector-drop vect ind)
+                                            )
+                             (eopl:error 'insert-val-exp "El parametro no es un indice valido")
+                             )
+                         (eopl:error 'insert-val-exp "El valor a remplazar es de distinto tipo al vector")
+                         )
+                        )
+                      )
       ;; --- diccionarios: casos aquí ---
       
       ;; --- SAT: casos aquí ---
       )))
 
 ;;Funciones auxiliares
+
+;;identificador-de-expresion
+;;Recibe una expresion y devuelve su tipo
+;;Permite obtener el tipo de diferentes expresiones bajando a aritmetica y enviandola a la funcion identificador-de
+
+(define identificador-de-expresion
+  (lambda (exp)
+    (cases expresion exp
+      (rel-exp (a ops bs asig)
+        (if (null? ops)
+            (identificador-de a)
+            (error-lado-izquierdo))))))
 
 ;;vector-expresiones
 ;;Recibe una lista de expresiones y devuelve el vector de sus resultados
