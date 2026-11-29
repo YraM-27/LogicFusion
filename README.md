@@ -1,5 +1,4 @@
 # LogicFusion
-# LogicFusion
 
 Intérprete del lenguaje **LogicFusion**, un lenguaje funcional e imperativo con soporte para
 estructuras de datos y para instancias SAT en forma normal conjuntiva (FNC).
@@ -25,7 +24,6 @@ Al final de `interpretador.rkt` hay ejemplos de `scan&parse` de cada construcci�
 ## Estructura del programa
 
 Todo programa tiene dos bloques: `GLOBALS` (declaraciones globales) y `PROGRAM` (con `proc main`).
-
 ```
 GLOBALS {
   int a = 10;
@@ -71,45 +69,6 @@ Retornan el valor de la última sentencia.
 
 **SAT:** instancias `FNC n ((1 or -2) and (2))` como valores del lenguaje y la primitiva `solve`,
 que busca exhaustivamente una asignación. Retorna `(satisfactible (v1 ... vn))` o `(insatisfactible ())`.
-
-## Ejemplos
-
-Factorial con `for` y `LOCALS`:
-```
-GLOBALS {
-  proc factorial = lambda(int num) {
-    return LOCALS { int result = 1; int i = 1; } {
-      for (i -> 1; i <= num; i -> i + 1) { result -> result * i; }
-      result;
-    }
-  }
-}
-PROGRAM { proc main() { return factorial(5); } }
-```
-Retorna `120`.
-
-Vectores:
-```
-GLOBALS { vector<int> v = [10, 20, 30, 40]; }
-PROGRAM {
-  proc main() {
-    delete-val-vector(v, 1);
-    insert-val-vector(v, 1, -5);
-    append-vector(v, 99);
-    set-vector(v, 0, 7);
-    print(v);
-    return ref-vector(v, 0);
-  }
-}
-```
-Imprime `[7, -5, 30, 40, 99]` y retorna `7`.
-
-SAT:
-```
-GLOBALS { sat x = FNC 2 ((1 or 2) and (-1) and (-2)); }
-PROGRAM { proc main() { return solve(x); } }
-```
-Retorna `(insatisfactible ())`.
 
 ## Decisiones de diseño y adaptaciones al enunciado
 
