@@ -307,7 +307,7 @@
 
 (define interpretador
   (sllgen:make-rep-loop  "--> "
-    (lambda (pgm) (eval-programa  pgm)) 
+   (lambda (pgm) (valor-a-dato (eval-programa  pgm)))
     (sllgen:make-stream-parser 
       especificacion-lexica
       gramatica)))
@@ -1411,6 +1411,24 @@
     (cond ((null? strs) "")
           ((null? (cdr strs)) (car strs))
           (else (string-append (car strs) sep (unir-con sep (cdr strs)))))))
+
+;;valor-a-dato
+;;Convierte un valor del lenguaje en un dato simple que el REPL escribe de forma legible
+;;(True/False, <procedimiento>, vectores, diccionarios e instancias SAT).
+
+(define valor-a-dato
+  (lambda (v)
+    (cond
+      ((eq? v #t) 'True)
+      ((eq? v #f) 'False)
+      ((procVal? v) '<procedimiento>)
+      ((vector-lf? v) (list->vector (map valor-a-dato (contenido-vector v))))
+      ((dict-lf? v) (map (lambda (p) (cons (valor-a-dato (car p)) (valor-a-dato (cdr p))))
+                         (pares-dict v)))
+      ((instancia-sat? v) (cases instancia-sat v
+                            (una-instancia (n cs) (list 'FNC n cs))))
+      ((list? v) (map valor-a-dato v))
+      (else v))))
 
 ;(interpretador)
 
