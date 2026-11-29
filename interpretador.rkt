@@ -10,33 +10,102 @@
 ;;
 ;;<programa>    ::= "GLOBALS" "{" {<declaracion>}* "}" "PROGRAM" "{" "proc" "main" "(" ")" <secuencia> "}"
 ;;                  <un-programa (decls cuerpo)>
-;;<declaracion> ::= <tipo> <identificador> "=" <expresion> ";"
+;;<declaracion> ::= "proc" <identificador> "=" "lambda" "(" {<tipo> <identificador>}*(",") ")" <secuencia>
+;;                  <declaracion-proc (id tipos ids cuerpo)>
+;;              ::= <tipo> <identificador> "=" <expresion> ";"
 ;;                  <declaracion-var (t id exp)>
 ;;              ::= "const" <tipo> <identificador> "=" <expresion> ";"
 ;;                  <declaracion-const (t id exp)>
-;;              ::= "proc" <identificador> "=" "lambda" "(" {<tipo> <identificador>}*(",") ")" <secuencia>
-;;                  <declaracion-proc (id tipos ids cuerpo)>
-;;<tipo>        ::= int | float | string | bool | void | sat
-;;              ::= list "<" <tipo> ">" | vector "<" <tipo> ">" | dict "<" <tipo> "," <tipo> ">"
+;;<tipo>        ::= int
+;;                  <tipo-int>
+;;              ::= float
+;;                  <tipo-float>
+;;              ::= string
+;;                  <tipo-string>
+;;              ::= bool
+;;                  <tipo-bool>
+;;              ::= void
+;;                  <tipo-void>
+;;              ::= sat
+;;                  <tipo-sat>
+;;              ::= "list" "<" <tipo> ">"
+;;                  <tipo-list (t)>
+;;              ::= "vector" "<" <tipo> ">"
+;;                  <tipo-vector (t)>
+;;              ::= "dict" "<" <tipo> "," <tipo> ">"
+;;                  <tipo-dict (tk tv)>
 ;;<expresion>   ::= <aritmetica> {<op-rel> <aritmetica>}* <resto-asig>
 ;;                  <rel-exp (a ops bs asig)>
-;;<resto-asig>  ::= "->" <expresion>
-;;                  <con-asignacion (exp)>
-;;              ::= (vacío)
-;;                  <sin-asignacion ()>
-;;<resto-id>    ::= {"(" <expresion>**(",") ")"}*
-;;                  <resto-llamadas (argss)>
 ;;<aritmetica>  ::= <termino> {<op-ad> <termino>}*
 ;;                  <ad-exp (t ops ts)>
 ;;<termino>     ::= <factor> {<op-mul> <factor>}*
 ;;                  <mul-exp (f ops fs)>
-;;<factor>      ::= <numero> | <cadena> | True | False | "(" <expresion> ")"
+;;<factor>      ::= <numero>
+;;                  <numero-lit (num)>
+;;              ::= <cadena>
+;;                  <cadena-lit (txt)>
+;;              ::= True
+;;                  <true-exp ()>
+;;              ::= False
+;;                  <false-exp ()>
+;;              ::= "(" {<expresion>}*(",") ")"
+;;                  <parentesis-exp (exps)>      ;; una expresión: paréntesis; varias: lista literal
 ;;              ::= <primitiva-unaria> "(" <expresion> ")"
-;;              ::= "print" "(" <expresion>**(",") ")"
+;;                  <primapp-un-exp (prim exp)>
+;;              ::= "print" "(" {<expresion>}*(",") ")"
+;;                  <print-exp (exps)>
 ;;              ::= <identificador> <resto-id>
+;;                  <id-exp (id resto)>
+;;              ::= "empty"
+;;                  <lista-vacia-exp ()>
+;;              ::= <primitiva-lista> "(" {<expresion>}*(",") ")"
+;;                  <primapp-lista-exp (prim exps)>
+;;              ::= "[" {<expresion>}*(",") "]"
+;;                  <vec-exp (exps)>
+;;              ::= "make-vector" "(" <expresion> ")"
+;;                  <make-vector-exp (exp)>
+;;              ::= "ref-vector" "(" <expresion> "," <expresion> ")"
+;;                  <ref-vec-exp (exp1 exp2)>
+;;              ::= "set-vector" "(" <expresion> "," <expresion> "," <expresion> ")"
+;;                  <set-vec-exp (exp1 exp2 exp3)>
+;;              ::= "append-vector" "(" <expresion> "," <expresion> ")"
+;;                  <append-vec-exp (exp1 exp2)>
+;;              ::= "delete-val-vector" "(" <expresion> "," <expresion> ")"
+;;                  <delete-val-exp (exp1 exp2)>
+;;              ::= "insert-val-vector" "(" <expresion> "," <expresion> "," <expresion> ")"
+;;                  <insert-val-exp (exp1 exp2 exp3)>
+;;              ::= "{" {<expresion> ":" <expresion>}*(",") "}"
+;;                  <dict-exp (claves valores)>
+;;              ::= <primitiva-diccionario> "(" {<expresion>}*(",") ")"
+;;                  <primapp-dict-exp (prim exps)>
+;;              ::= "FNC" <numero> "(" <clausula-sat> {"and" <clausula-sat>}* ")"
+;;                  <sat-exp (nvars primera resto)>
+;;              ::= "solve" "(" <expresion> ")"
+;;                  <solve-exp (exp)>
+;;<clausula-sat> ::= "(" <numero> {"or" <numero>}* ")"
+;;                  <una-clausula-sat (primero resto)>
+;;<resto-asig>  ::= "->" <expresion>
+;;                  <con-asignacion (exp)>
+;;              ::= (vacío)
+;;                  <sin-asignacion ()>
+;;<resto-id>    ::= {"(" {<expresion>}*(",") ")"}*
+;;                  <resto-llamadas (argss)>
 ;;<op-rel>      ::= > | < | >= | <= | != | ==
-;;<op-ad>       ::= + | - | concat
+;;                  <primitiva-mayor> | <primitiva-menor> | <primitiva-mayor-igual>
+;;                  <primitiva-menor-igual> | <primitiva-diferente> | <primitiva-comparador-igual>
+;;<op-ad>       ::= + | - | concatenar
+;;                  <primitiva-suma> | <primitiva-resta> | <primitiva-concat>
 ;;<op-mul>      ::= * | /
+;;                  <primitiva-multi> | <primitiva-div>
+;;<primitiva-unaria> ::= longitud | add1 | sub1 | neg | vector?
+;;                  <primitiva-longitud> | <primitiva-add1> | <primitiva-sub1>
+;;                  <primitiva-negacion-booleana> | <primitiva-vec?>
+;;<primitiva-lista> ::= empty? | make-list | list? | head | tail | append | ref-list | length
+;;                  <primitiva-empty?> | <primitiva-make-list> | <primitiva-list?> | <primitiva-head>
+;;                  <primitiva-tail> | <primitiva-append> | <primitiva-ref-list> | <primitiva-length>
+;;<primitiva-diccionario> ::= create-dict | dict? | ref-dict | set-dict | keys | values
+;;                  <primitiva-create-dict> | <primitiva-dict?> | <primitiva-ref-dict>
+;;                  <primitiva-set-dict> | <primitiva-keys> | <primitiva-values>
 ;;<secuencia>   ::= "{" <sentencia> {<sentencia>}* "}"
 ;;                  <una-secuencia (s ss)>
 ;;<sentencia>   ::= <expresion> ";"
@@ -60,11 +129,7 @@
 ;;              ::= "while" <expresion> <secuencia>
 ;;                  <while-est (test sec)>
 ;;              ::= "for" "(" <expresion> ";" <expresion> ";" <expresion> ")" <secuencia>
-;;                  <for-est (init test update sec)>              
-;;<primitiva-unaria>  ::= longitud (primitiva-longitud)
-;;                    ::= add1 (primitiva-add1)
-;;                    ::= sub1 (primitiva-sub1)
-;;                    ::= neg (primitiva-negacion-booleana)
+;;                  <for-est (init test update sec)>
 
 
 ;;Especificacion Lexica
@@ -127,7 +192,7 @@
     (op-rel ("==") primitiva-comparador-igual)
     (op-ad ("+") primitiva-suma)
     (op-ad ("-") primitiva-resta)
-    (op-ad ("concat") primitiva-concat)
+    (op-ad ("concatenar") primitiva-concat)
     (op-mul ("*") primitiva-multi)
     (op-mul ("/") primitiva-div)
     
@@ -474,7 +539,7 @@
     (let ((v2 (preparar-valor t v)))
       (if (valor-coincide-tipo? t v2)
           v2
-          (eopl:error 'tipo "El valor ~s no coincide con el tipo declarado de ~s" v id)))))
+          (eopl:error 'tipo "El valor ~a no coincide con el tipo declarado de ~s" (formatear-elemento v) id)))))
 
 ;;asignar-variable
 ;;Cambia el valor de una variable existente validando el tipo y bloqueando constantes.
@@ -532,13 +597,6 @@
 (define cambiar-pares-dict! (lambda (d nuevo) (cases dict-lf d (un-dict (t p) (setref! p nuevo)))))
 (define tipo-del-dict (lambda (d) (cases dict-lf d (un-dict (t p) (deref t)))))
 
-;;no-implementada
-;;Error que lanzan los esqueletos hasta que alguien los implemente.
-
-(define no-implementada
-  (lambda (nombre)
-    (eopl:error nombre "Esta primitiva todavia no esta implementada")))
-
 ;;exigir-n: verifica la cantidad de argumentos de una primitiva.
 
 (define exigir-n
@@ -556,13 +614,13 @@
 
 (define exigir-lista
   (lambda (nombre v)
-    (if (list? v) v (eopl:error nombre "Se esperaba una lista y se recibio ~s" v))))
+    (if (list? v) v (eopl:error nombre "Se esperaba una lista y se recibio ~a" (formatear-elemento v)))))
 (define exigir-vector
   (lambda (nombre v)
-    (if (vector-lf? v) v (eopl:error nombre "Se esperaba un vector y se recibio ~s" v))))
+    (if (vector-lf? v) v (eopl:error nombre "Se esperaba un vector y se recibio ~a" (formatear-elemento v)))))
 (define exigir-dict
   (lambda (nombre v)
-    (if (dict-lf? v) v (eopl:error nombre "Se esperaba un diccionario y se recibio ~s" v))))
+    (if (dict-lf? v) v (eopl:error nombre "Se esperaba un diccionario y se recibio ~a" (formatear-elemento v)))))
 (define exigir-entero
   (lambda (nombre v)
     (if (and (number? v) (integer? v) (exact? v))
@@ -650,7 +708,7 @@
               (evaluar-nivel-ad (evaluar-termino t env) ops ts env)))))
 
 ;;evaluar-nivel-ad
-;;Igual que evaluar-nivel-rel pero para +, - y concat sobre términos.
+;;Igual que evaluar-nivel-rel pero para +, - y concatenar sobre términos.
 
 (define evaluar-nivel-ad
   (lambda (acc ops ts env)
@@ -826,7 +884,7 @@
 ;;unir-listas
 ;;Recibe dos listas y devuelve una sola con los elementos de la primera
 ;;seguidos de los de la segunda.
-;;Se usa para concatenar textos (primitiva concat)
+;;Se usa para concatenar textos (primitiva concatenar)
 
 (define unir-listas
   (lambda (l1 l2)
@@ -930,7 +988,7 @@
                                 (eopl:error 'append "Las dos listas deben tener el mismo tipo de elementos"))))
       (primitiva-ref-list () (list-ref (car args)
                                        (exigir-posicion 'ref-list (cadr args)(contar-elementos (car args)))))
-      (primitiva-length () (contar-elementos (car args))))))
+      (primitiva-length () (contar-elementos (exigir-lista 'length (argumento 'length args 1 0)))))))
       
 ;;aplicar-primitiva-dict
 ;;Recibe una primitiva de diccionarios y la lista de argumentos ya evaluados.
@@ -1396,3 +1454,32 @@
 
 ;;Instancia SAT como parámetro de un procedimiento y guardada en void
 ;(scan&parse "GLOBALS { proc probar = lambda (sat f) { return solve(f); } } PROGRAM { proc main() { return LOCALS { sat formula = FNC 3 ((1 or -2) and (2) and (-1 or 3)); void res = probar(formula); } { print(formula); print(res); return res; } } }")
+
+;;Ejemplos de vectores con scan&parse
+
+;;Literal de vector (int y float)
+;(scan&parse "GLOBALS { vector<int> nums = [10, 20, 30]; vector<float> vals = [1.5, 2.3, 3.8]; } PROGRAM { proc main() { print(nums, vals); return 0; } }")
+;;vector? (imprime True False)
+;(scan&parse "GLOBALS { vector<int> v = [10, 20, 30]; } PROGRAM { proc main() { print(vector?(v), vector?(42)); return 0; } }")
+;;make-vector (imprime [0, 0, 0])
+;(scan&parse "GLOBALS { vector<int> v = make-vector(3); } PROGRAM { proc main() { print(v); return 0; } }")
+;;ref-vector (retorna 20)
+;(scan&parse "GLOBALS { vector<int> v = [10, 20, 30]; } PROGRAM { proc main() { return ref-vector(v, 1); } }")
+;;set-vector (imprime [10, 50, 30] y retorna 50)
+;(scan&parse "GLOBALS { vector<int> v = [10, 20, 30]; } PROGRAM { proc main() { set-vector(v, 1, 50); print(v); return ref-vector(v, 1); } }")
+;;append-vector (imprime [10, 20, 30, 40] y retorna 40)
+;(scan&parse "GLOBALS { vector<int> v = [10, 20, 30]; } PROGRAM { proc main() { append-vector(v, 40); print(v); return ref-vector(v, 3); } }")
+;;delete-val-vector (imprime [10, 30, 40] y retorna 30)
+;(scan&parse "GLOBALS { vector<int> v = [10, 20, 30, 40]; } PROGRAM { proc main() { delete-val-vector(v, 1); print(v); return ref-vector(v, 1); } }")
+;;insert-val-vector (imprime [10, -5, 20, 30, 40] y retorna -5)
+;(scan&parse "GLOBALS { vector<int> v = [10, 20, 30, 40]; } PROGRAM { proc main() { insert-val-vector(v, 1, -5); print(v); return ref-vector(v, 1); } }")
+;;Recorrer un vector con while y sumar sus elementos (retorna 10)
+;(scan&parse "GLOBALS { vector<int> v = [1, 2, 3, 4]; } PROGRAM { proc main() { return LOCALS { int i = 0; int suma = 0; } { while (i < 4) { suma -> suma + ref-vector(v, i); i -> i + 1; } suma; } } }")
+;;Vector pasado a un procedimiento: el procedimiento lo modifica (imprime [100, 2, 3] y retorna 100)
+;(scan&parse "GLOBALS { vector<int> v = [1, 2, 3]; proc duplicar = lambda (vector<int> w) { return set-vector(w, 0, 100); } } PROGRAM { proc main() { duplicar(v); print(v); return ref-vector(v, 0); } }")
+;;Vector local dentro de LOCALS (imprime [1, 2, 3] y retorna 3)
+;(scan&parse "GLOBALS { } PROGRAM { proc main() { return LOCALS { vector<int> v = [1, 2]; } { append-vector(v, 3); print(v); return ref-vector(v, 2); } } }")
+;;Error: el valor no coincide con el tipo del vector
+;(scan&parse "GLOBALS { vector<int> v = [10, 20, 30]; } PROGRAM { proc main() { append-vector(v, \"hola\"); return 0; } }")
+;;Error: posición fuera de rango
+;(scan&parse "GLOBALS { vector<int> v = [10, 20, 30]; } PROGRAM { proc main() { return ref-vector(v, 5); } }")
