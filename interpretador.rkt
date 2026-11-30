@@ -181,6 +181,8 @@
     (factor ("(" (separated-list expresion ",") ")") parentesis-exp)
     (factor (primitiva-unaria "(" expresion ")") primapp-un-exp)
     (factor ("print" "(" (separated-list expresion ",") ")") print-exp)
+    (factor ("and" "(" expresion "," expresion ")") and-exp)
+    (factor ("or" "(" expresion "," expresion ")") or-exp)
     (factor (identificador resto-id) id-exp)
     
 
@@ -189,6 +191,7 @@
     (op-rel (">=") primitiva-mayor-igual)
     (op-rel ("<=") primitiva-menor-igual)
     (op-rel ("!=") primitiva-diferente)
+    (op-rel ("<>") primitiva-distinto)
     (op-rel ("==") primitiva-comparador-igual)
     (op-ad ("+") primitiva-suma)
     (op-ad ("-") primitiva-resta)
@@ -204,6 +207,7 @@
     (primitiva-unaria ("add1") primitiva-add1)
     (primitiva-unaria ("sub1") primitiva-sub1)
     (primitiva-unaria ("neg") primitiva-negacion-booleana)
+    (primitiva-unaria ("not") primitiva-not)
 
     (secuencia ("{" sentencia (arbno sentencia) "}") una-secuencia)
     (sentencia (expresion ";") sentencia-exp)
@@ -748,6 +752,14 @@
       (cadena-lit (txt) (substring txt 1 (- (string-length txt) 1)))
       (true-exp () #t)
       (false-exp () #f)
+      (and-exp (exp1 exp2)
+               (if (valor-verdad? (evaluar-expresion exp1 env))
+                   (valor-verdad? (evaluar-expresion exp2 env))
+                   #f))
+      (or-exp (exp1 exp2)
+              (if (valor-verdad? (evaluar-expresion exp1 env))
+                  #t
+                  (valor-verdad? (evaluar-expresion exp2 env))))
       (parentesis-exp (exps)
                       (if (= (length exps) 1)
                              (evaluar-expresion (car exps) env)
@@ -919,6 +931,7 @@
       (primitiva-mayor-igual () (>= v1 v2))
       (primitiva-menor-igual () (<= v1 v2))
       (primitiva-diferente () (not (iguales? v1 v2)))
+      (primitiva-distinto () (not (iguales? v1 v2)))
       (primitiva-comparador-igual () (iguales? v1 v2)))))
 
 ;;aplicar-op-ad
@@ -963,6 +976,7 @@
       (primitiva-add1 () (+ v1 1))
       (primitiva-sub1 () (- v1 1))
       (primitiva-negacion-booleana () (not (valor-verdad? v1)))
+      (primitiva-not () (not (valor-verdad? v1)))
       (primitiva-vec? () (vector-lf? v1))
      )))
 
