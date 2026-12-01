@@ -48,7 +48,7 @@ hasta `GLOBALS`.
 **Procedimientos:** `proc nombre = lambda(int x) { return x * x; }`. La recursión funciona por defecto.
 Los argumentos se pasan por valor y sus tipos se validan.
 
-**Operaciones:** aritméticas `+ - * /`, relacionales `== != > < >= <=` (retornan `bool`), asignación `->`,
+**Operaciones:** aritméticas `+ - * / %`, relacionales `== != > < >= <=` (retornan `bool`), asignación `->`,
 y cadenas con `longitud(s)` y `a concatenar b`.
 
 **Secuenciación:** `BLOCK { ... }` y `LOCALS { declaraciones } { cuerpo }`.
@@ -72,8 +72,9 @@ que busca exhaustivamente una asignación. Retorna `(satisfactible (v1 ... vn))`
 
 ## Decisiones de diseño y adaptaciones al enunciado
 
-- **Expresiones infijas con precedencia**, de menor a mayor: comparaciones, `+ - concatenar`, `* /`.
+- **Expresiones infijas con precedencia**, de menor a mayor: comparaciones, `+ - concatenar`, `* / %`.
   Todos los operadores asocian a la izquierda y se pueden agrupar con paréntesis.
+- **Comentarios de línea con `#`:** se usa `#` en lugar de `%` para dejar libre el operador aritmético de módulo (`%`).
 - **La resta se escribe con espacios** (`a - b`), porque `-5` pegado se interpreta como un número negativo.
 - **Cada sentencia termina en `;`**, incluida la última de un bloque. Las estructuras de control
   (`if`, `while`, `for`, `switch`, `BLOCK`, `LOCALS`) no llevan `;` después de su `}`.

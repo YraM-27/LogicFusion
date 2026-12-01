@@ -95,8 +95,8 @@
 ;;                  <primitiva-menor-igual> | <primitiva-diferente> | <primitiva-comparador-igual>
 ;;<op-ad>       ::= + | - | concatenar
 ;;                  <primitiva-suma> | <primitiva-resta> | <primitiva-concat>
-;;<op-mul>      ::= * | /
-;;                  <primitiva-multi> | <primitiva-div>
+;;<op-mul>      ::= * | / | %
+;;                  <primitiva-multi> | <primitiva-div> | <primitiva-mod>
 ;;<primitiva-unaria> ::= longitud | add1 | sub1 | neg | vector?
 ;;                  <primitiva-longitud> | <primitiva-add1> | <primitiva-sub1>
 ;;                  <primitiva-negacion-booleana> | <primitiva-vec?>
@@ -138,7 +138,7 @@
   '((espacio-blanco
      (whitespace) skip)
     (comentario
-     ("%" (arbno (not #\newline))) skip)
+     ("#" (arbno (not #\newline))) skip)
     (identificador
      (letter (arbno (or letter digit "_" "?"))) symbol)
     (numero
@@ -198,6 +198,7 @@
     (op-ad ("concatenar") primitiva-concat)
     (op-mul ("*") primitiva-multi)
     (op-mul ("/") primitiva-div)
+    (op-mul ("%") primitiva-mod)
     
     (resto-id ((arbno "(" (separated-list expresion ",") ")")) resto-llamadas)
     (resto-asig ("->" expresion) con-asignacion)
@@ -951,7 +952,11 @@
   (lambda (prim v1 v2)
     (cases op-mul prim
       (primitiva-multi () (* v1 v2))
-      (primitiva-div () (/ v1 v2)))))
+      (primitiva-div () (/ v1 v2))
+      (primitiva-mod ()
+        (if (= v2 0)
+            (eopl:error 'modulo "No se puede calcular modulo por cero")
+            (- v1 (* v2 (floor (/ v1 v2)))))))))
 
 ;;iguales?
 ;;Recibe dos valores y retorna #t si son iguales. Compara booleanos con eq? y
@@ -1515,3 +1520,6 @@
 ;(scan&parse "GLOBALS { vector<int> v = [10, 20, 30]; } PROGRAM { proc main() { append-vector(v, \"hola\"); return 0; } }")
 ;;Error: posición fuera de rango
 ;(scan&parse "GLOBALS { vector<int> v = [10, 20, 30]; } PROGRAM { proc main() { return ref-vector(v, 5); } }")
+;;Ejemplos de módulo (%) con scan&parse
+;(scan&parse "GLOBALS { } PROGRAM { proc main() { return 10 % 3; } }")
+;(scan&parse "GLOBALS { } PROGRAM { proc main() { return 7.5 % 2.0; } }")
